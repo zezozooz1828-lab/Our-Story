@@ -1,0 +1,67 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"><title>لوحة التحكم</title></head><body><main>
+<section class="sec" id="login"><h2>لوحة التحكم</h2><input id="em" type="email" placeholder="إيميلك"><input id="pw" type="password" placeholder="الباسورد"><button id="in">دخول</button></section>
+<div id="panel" hidden><div id="form"></div>
+<section class="sec"><h3>باسورد حبيبتي الجديد</h3><input id="hp" placeholder="6 حروف على الأقل"><button id="setp">غيّر الباسورد</button></section>
+<p style="position:sticky;bottom:0;background:var(--cream);padding:10px"><button id="save">حفظ</button> <button id="prev">حفظ ومعاينة</button> <span id="st" role="status"></span></p></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="config.js"></script><script src="common.js"></script>
+<script>
+let D, U={};
+const say = t => $('#st').textContent = t;
+const L = {me:'اسمك',her:'اسمها',date:'تاريخ البداية',welcome:'جملة الترحيب',cover:'صورتنا اللي في الظرف',song:'الأغنية (mp3)',rose:'وردي',wine:'نبيتي',cream:'كريمي',gold:'ذهبي',reasons:'أسباب الحب (كل سطر سبب)',dreams:'أحلامنا (كل سطر حلم، ✓ قبل اللي اتحقق)',final:'الجواب الأخير',memories:'خط الذكريات',album:'الألبوم',letters:'افتحي لما…',quiz:'اللعبة',img:'صورة أو فيديو',place:'المكان',text:'الكلام',file:'صورة أو فيديو',title:'العنوان',q:'السؤال',options:'الاختيارات (افصل بـ |)',answer:'رقم الإجابة الصح',gift:'المفاجأة'};
+const NEW = {memories:{img:'',date:'',place:'',text:''},album:{file:''},letters:{title:'',text:''},quiz:{q:'',options:'',answer:'1',gift:''}};
+function field(k,v,path){
+  const a = `data-p="${path}"`, lab = `<label>${L[k]||(k==='date'?'التاريخ':k)}`;
+  if(['img','file','cover','song'].includes(k)){
+    const view = !v?'' : k==='song' ? ' ✅ مرفوعة' : isVid(v) ? ' ✅ فيديو مرفوع' : `<br><img src="${U[v]||''}" width="90" alt="">`;
+    return `${lab}${view}<input type="file" ${a} accept="${k==='song'?'audio/*':k==='cover'?'image/*':'image/*,video/mp4,video/webm,video/quicktime'}"></label>`;
+  }
+  if(['text','reasons','dreams','final'].includes(k)) return `${lab}<textarea rows="4" ${a}>${esc(v)}</textarea></label>`;
+  const type = ['rose','wine','cream','gold'].includes(k) ? 'color' : (path==='date'?'date':'text');
+  return `${lab}<input type="${type}" ${a} value="${esc(v)}"></label>`;
+}
+function draw(){
+  theme(D);
+  $('#form').innerHTML = Object.keys(DEF).map(k => !NEW[k] ? `<p>${field(k,D[k],k)}</p>` :
+    `<section class="sec"><h3>${L[k]}</h3>${D[k].map((it,i)=>`<div class="pol">${Object.keys(NEW[k]).map(f=>field(f,it[f],`${k}.${i}.${f}`)).join('')}
+    <button data-k="${k}" data-i="${i}" data-m="-1">▲</button> <button data-k="${k}" data-i="${i}" data-m="1">▼</button> <button data-k="${k}" data-i="${i}" data-m="0">امسح</button></div>`).join('')}
+    <button data-k="${k}" data-add="1">+ إضافة</button></section>`).join('');
+}
+const set = (p,v) => { const a=p.split('.'), last=a.pop(); a.reduce((o,k)=>o[k],D)[last]=v; };
+$('#form').oninput = e => { if(e.target.type!=='file') set(e.target.dataset.p, e.target.value); };
+$('#form').onchange = async e => {
+  const f=e.target.files?.[0]; if(!f) return;
+  say('بيترفع… استنى');
+  const name = crypto.randomUUID()+'.'+f.name.split('.').pop().toLowerCase();
+  const {error} = await sb.storage.from(B).upload(name,f);
+  if(error) return say('فشل الرفع: '+error.message);
+  set(e.target.dataset.p,name); U={...U,...await sign(D)}; draw(); say('اترفع ✅ دوس حفظ');
+};
+$('#form').onclick = e => {
+  const {k,i,m,add}=e.target.dataset; if(!k) return;
+  if(add) D[k].push({...NEW[k]});
+  else { const [x]=D[k].splice(+i,1); if(+m) D[k].splice(Math.max(0,+i+ +m),0,x); else if(!confirm('متأكد؟')) D[k].splice(+i,0,x); }
+  draw();
+};
+async function save(){
+  say('بيحفظ…');
+  const {error} = await sb.from('site').upsert({id:1,data:D});
+  if(error){ say('مشكلة: '+error.message); return false; }
+  // امسح من التخزين الملفات اللي شلتها
+  const {data} = await sb.storage.from(B).list('',{limit:1000}), used=JSON.stringify(D);
+  const old = (data||[]).filter(f=>!used.includes(f.name)).map(f=>f.name);
+  if(old.length) await sb.storage.from(B).remove(old);
+  say('اتحفظ ✅'); return true;
+}
+$('#save').onclick = save;
+$('#prev').onclick = async () => { if(await save()) location.href='index.html?preview'; };
+$('#setp').onclick = async () => { const {error}=await sb.rpc('set_her_password',{p:$('#hp').value}); say(error?error.message:'الباسورد اتغير ✅'); };
+async function open_(){
+  try{ D=await load(); U=await sign(D); }catch(e){ return alert(e.message); }
+  $('#login').hidden=true; $('#panel').hidden=false; draw();
+}
+$('#in').onclick = async () => {
+  const {error}=await sb.auth.signInWithPassword({email:$('#em').value,password:$('#pw').value});
+  error ? alert('الإيميل أو الباسورد غلط') : open_();
+};
+sb.auth.getSession().then(({data})=>{ if(data.session) open_(); });
+</script></body></html>

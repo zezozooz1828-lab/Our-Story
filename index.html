@@ -1,0 +1,80 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"><title>رحلتنا</title></head><body>
+<div id="petals"></div>
+<div id="gate">
+  <h1>جواب ليكي</h1>
+  <div class="env" id="env"><div class="back"></div><div class="pic" id="pic">♥</div><div class="front"></div><div class="flap"></div><button id="seal" aria-label="افتحي الظرف">♥</button></div>
+  <div id="lock" hidden><input id="pw" type="password" placeholder="الباسورد يا قمر"><button id="go">افتحي</button><p id="msg" role="alert"></p></div>
+</div>
+<main id="main" hidden></main>
+<div id="modal" hidden><div id="box"></div></div>
+<button id="mus" hidden>♫</button>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script><script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="config.js"></script><script src="common.js"></script>
+<script>
+for(let i=0;i<14;i++) $('#petals').insertAdjacentHTML('beforeend',`<i style="right:${Math.random()*95}%;animation-duration:${9+Math.random()*9}s;animation-delay:-${Math.random()*15}s">${i%2?'🌸':'♥️'}</i>`);
+const audio = new Audio(); audio.loop = true;
+const heart = confetti.shapeFromText({text:'❤️',scalar:2});
+const boom = (o={}) => confetti({particleCount:70,spread:100,shapes:[heart],scalar:2,disableForReducedMotion:true,...o});
+const show = h => { $('#box').innerHTML = h + '<p><button>اقفلي</button></p>'; $('#modal').hidden = false; };
+$('#modal').onclick = e => { if(e.target.id==='modal' || e.target.tagName==='BUTTON'){ $('#modal').hidden=true; $('#box').innerHTML=''; } };
+$('#seal').onclick = () => {
+  gsap.to('#seal',{scale:0,duration:.3});
+  gsap.to('.flap',{rotateX:180,duration:.8,onComplete:()=>$('.flap').style.zIndex=1});
+  gsap.to('#pic',{y:-120,delay:.7,duration:1,ease:'back.out',onComplete:()=>$('#lock').hidden=false});
+};
+$('#go').onclick = async () => {
+  // تشغيل صامت مع الضغطة عشان الموبايل يسمح بالموسيقى بعدين
+  audio.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA='; audio.play().catch(()=>{});
+  const admin = P && (await sb.auth.getSession()).data.session;
+  if(!admin){
+    const {error} = await sb.auth.signInWithPassword({email:CFG.her,password:$('#pw').value});
+    if(error){
+      $('#msg').textContent = error.status===400 ? 'جربي تاني يا قلبي 🥺' : 'النت أو الإعدادات فيها مشكلة، جربي كمان شوية';
+      gsap.fromTo('#env',{x:-18},{x:0,duration:.8,ease:'elastic.out(1,0.2)'}); return;
+    }
+  }
+  try{
+    const D = await load(), U = await sign(D);
+    boom({particleCount:160});
+    if(D.song){ audio.src=U[D.song]; audio.play().catch(()=>{}); $('#mus').hidden=false; }
+    if(D.cover) $('#pic').innerHTML=`<img src="${U[D.cover]}" alt="صورتنا">`;
+    setTimeout(()=>render(D,U), 2500);
+  }catch(e){ $('#msg').textContent='مقدرتش أحمّل الذكريات، جربي تاني'; }
+};
+$('#mus').onclick = () => audio.paused ? audio.play() : audio.pause();
+function render(D,U){
+  theme(D);
+  const media = (p,a='') => !p ? '' : isVid(p) ? `<video src="${U[p]}" ${a} playsinline preload="metadata"></video>` : `<img src="${U[p]}" loading="lazy" alt="ذكرى">`;
+  const sec = (t,h) => `<section class="sec"><h2>${t}</h2>${h}</section>`;
+  const lines = s => s.split('\n').filter(x=>x.trim());
+  $('#main').innerHTML =
+    `<section class="sec"><h1 id="type"></h1></section>` +
+    sec('بقالنا مع بعض','<div id="count"></div>') +
+    sec('حكايتنا', D.memories.map(m=>`<figure class="pol">${media(m.img,'controls')}<figcaption><b>${esc(m.date)}</b><br>${esc(m.place)}<br>${esc(m.text)}</figcaption></figure>`).join('')) +
+    (D.album.length ? sec('ألبومنا', `<div class="row">${D.album.map(a=>media(a.file,`data-f="${esc(a.file)}"`)).join('')}</div>`) : '') +
+    sec('١٠٠ سبب بحبك', `<div class="cards">${lines(D.reasons).map((r,i)=>`<button class="card" data-r="${esc(r)}">${i+1}</button>`).join('')}</div>`) +
+    sec('افتحي لما…', `<div class="stack">${D.letters.map((l,i)=>`<button data-l="${i}">✉️ ${esc(l.title)}</button>`).join('')}</div>`) +
+    sec('فاكرة؟', D.quiz.map((q,i)=>`<h3>${esc(q.q)}</h3><div class="stack">${q.options.split('|').map((o,j)=>`<button data-q="${i}" data-a="${j+1}">${esc(o.trim())}</button>`).join('')}</div>`).join('')) +
+    sec('أحلامنا الجاية', lines(D.dreams).map(d=>`<p>${d.startsWith('✓')?'✅':'🤍'} ${esc(d.replace('✓',''))}</p>`).join('')) +
+    sec('آخر جواب', `<p style="white-space:pre-line">${esc(D.final)}</p><p>${esc(D.me)}</p><button id="love">بحبك ❤️</button>`);
+  $('#gate').hidden = true; $('#main').hidden = false; scrollTo(0,0);
+  const text = [...`${D.welcome} يا ${D.her}`]; let n=0;
+  const t = setInterval(()=>{ $('#type').textContent += text[n]; if(++n>=text.length) clearInterval(t); },90);
+  // العربي بيفضل متشبك لأننا بنزود على نفس النص
+  const tick = () => { let s=Math.max(0,(Date.now()-new Date(D.date+'T00:00'))/1000|0);
+    $('#count').innerHTML=[[86400,'يوم'],[3600,'ساعة'],[60,'دقيقة'],[1,'ثانية']].map(([u,l])=>{const v=s/u|0; s%=u; return `<span><b>${v}</b>${l}</span>`}).join(''); };
+  tick(); setInterval(tick,1000);
+  const io = new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return; io.unobserve(e.target);
+    gsap.from(e.target,{opacity:0,y:30,duration:.9});
+    if(e.target.querySelector('#love')) for(let i=0;i<8;i++) setTimeout(()=>confetti({particleCount:80,spread:360,startVelocity:30,origin:{x:Math.random(),y:Math.random()*.6},colors:[D.rose,D.gold,D.wine],disableForReducedMotion:true}),i*450);
+  }),{threshold:.1, rootMargin:'0px 0px -40px'});
+  document.querySelectorAll('.sec').forEach(s=>io.observe(s));
+  $('#main').onclick = e => {
+    const el = e.target, d = el.dataset;
+    if(d.r){ el.classList.toggle('on'); el.dataset.n ||= el.textContent; el.textContent = el.classList.contains('on') ? d.r : el.dataset.n; }
+    if(d.l) show(`<h3>${esc(D.letters[d.l].title)}</h3>${esc(D.letters[d.l].text)}`);
+    if(d.q){ const q=D.quiz[d.q]; if(d.a==q.answer){ boom(); show(`<h3>صح يا روحي 🎁</h3>${esc(q.gift)}`); } else show('قربتي… جربي تاني 😘'); }
+    if(el.closest('.row')){ audio.pause(); show(media(d.f || D.album.find(a=>U[a.file]===el.getAttribute('src'))?.file,'controls autoplay')); }
+    if(el.id==='love') for(let i=0;i<6;i++) setTimeout(()=>boom({particleCount:120,spread:180,origin:{x:Math.random(),y:Math.random()}}),i*200);
+  };
+}
+</script></body></html>
