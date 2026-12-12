@@ -3,11 +3,11 @@
 <div id="panel" hidden><div id="form"></div>
 <section class="sec"><h3>باسورد حبيبتي الجديد</h3><input id="hp" placeholder="6 حروف على الأقل"><button id="setp">غيّر الباسورد</button></section>
 <p style="position:sticky;bottom:0;background:var(--cream);padding:10px"><button id="save">حفظ</button> <button id="prev">حفظ ومعاينة</button> <span id="st" role="status"></span></p></div></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="config.js"></script><script src="common.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="config.js"></script><script src="common.js"></script><script src="extras.js"></script>
 <script>
 let D, U={};
 const say = t => $('#st').textContent = t;
-const L = {me:'اسمك',her:'اسمها',date:'تاريخ البداية',welcome:'جملة الترحيب',cover:'صورتنا اللي في الظرف',song:'الأغنية (mp3)',rose:'وردي',wine:'نبيتي',cream:'كريمي',gold:'ذهبي',reasons:'أسباب الحب (كل سطر سبب)',dreams:'أحلامنا (كل سطر حلم، ✓ قبل اللي اتحقق)',final:'الجواب الأخير',memories:'خط الذكريات',album:'الألبوم',letters:'افتحي لما…',quiz:'اللعبة',img:'صورة أو فيديو',place:'المكان',text:'الكلام',file:'صورة أو فيديو',title:'العنوان',q:'السؤال',options:'الاختيارات (افصل بـ |)',answer:'رقم الإجابة الصح',gift:'المفاجأة'};
+const L = {eventName:'اسم المناسبة الجاية',eventDate:'تاريخ المناسبة',wheel:'هدايا العجلة (كل سطر هدية)',scratch:'رسالة تحت المسح',jar:'رسايل البرطمان (كل سطر رسالة)',map:'أماكننا (المكان | الذكرى)',coupons:'كوبونات (كل سطر كوبون)',me:'اسمك',her:'اسمها',date:'تاريخ البداية',welcome:'جملة الترحيب',cover:'صورتنا اللي في الظرف',song:'الأغنية (mp3)',rose:'وردي',wine:'نبيتي',cream:'كريمي',gold:'ذهبي',reasons:'أسباب الحب (كل سطر سبب)',dreams:'أحلامنا (كل سطر حلم، ✓ قبل اللي اتحقق)',final:'الجواب الأخير',memories:'خط الذكريات',album:'الألبوم',letters:'افتحي لما…',quiz:'اللعبة',img:'صورة أو فيديو',place:'المكان',text:'الكلام',file:'صورة أو فيديو',title:'العنوان',q:'السؤال',options:'الاختيارات (افصل بـ |)',answer:'رقم الإجابة الصح',gift:'المفاجأة'};
 const NEW = {memories:{img:'',date:'',place:'',text:''},album:{file:''},letters:{title:'',text:''},quiz:{q:'',options:'',answer:'1',gift:''}};
 function field(k,v,path){
   const a = `data-p="${path}"`, lab = `<label>${L[k]||(k==='date'?'التاريخ':k)}`;
@@ -15,8 +15,8 @@ function field(k,v,path){
     const view = !v?'' : k==='song' ? ' ✅ مرفوعة' : isVid(v) ? ' ✅ فيديو مرفوع' : `<br><img src="${U[v]||''}" width="90" alt="">`;
     return `${lab}${view}<input type="file" ${a} accept="${k==='song'?'audio/*':k==='cover'?'image/*':'image/*,video/mp4,video/webm,video/quicktime'}"></label>`;
   }
-  if(['text','reasons','dreams','final'].includes(k)) return `${lab}<textarea rows="4" ${a}>${esc(v)}</textarea></label>`;
-  const type = ['rose','wine','cream','gold'].includes(k) ? 'color' : (path==='date'?'date':'text');
+  if(['text','reasons','dreams','final','wheel','scratch','jar','map','coupons'].includes(k)) return `${lab}<textarea rows="4" ${a}>${esc(v)}</textarea></label>`;
+  const type = ['rose','wine','cream','gold'].includes(k) ? 'color' : (path==='date'||path==='eventDate'?'date':'text');
   return `${lab}<input type="${type}" ${a} value="${esc(v)}"></label>`;
 }
 function draw(){

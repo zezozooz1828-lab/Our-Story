@@ -8,7 +8,7 @@
 <main id="main" hidden></main>
 <div id="modal" hidden><div id="box"></div></div>
 <button id="mus" hidden>♫</button>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script><script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="config.js"></script><script src="common.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script><script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="config.js"></script><script src="common.js"></script><script src="extras.js"></script>
 <script>
 for(let i=0;i<14;i++) $('#petals').insertAdjacentHTML('beforeend',`<i style="right:${Math.random()*95}%;animation-duration:${9+Math.random()*9}s;animation-delay:-${Math.random()*15}s">${i%2?'🌸':'♥️'}</i>`);
 const audio = new Audio(); audio.loop = true;
@@ -56,6 +56,7 @@ function render(D,U){
     sec('فاكرة؟', D.quiz.map((q,i)=>`<h3>${esc(q.q)}</h3><div class="stack">${q.options.split('|').map((o,j)=>`<button data-q="${i}" data-a="${j+1}">${esc(o.trim())}</button>`).join('')}</div>`).join('')) +
     sec('أحلامنا الجاية', lines(D.dreams).map(d=>`<p>${d.startsWith('✓')?'✅':'🤍'} ${esc(d.replace('✓',''))}</p>`).join('')) +
     sec('آخر جواب', `<p style="white-space:pre-line">${esc(D.final)}</p><p>${esc(D.me)}</p><button id="love">بحبك ❤️</button>`);
+  if(window.extras) extras(D);
   $('#gate').hidden = true; $('#main').hidden = false; scrollTo(0,0);
   const text = [...`${D.welcome} يا ${D.her}`]; let n=0;
   const t = setInterval(()=>{ $('#type').textContent += text[n]; if(++n>=text.length) clearInterval(t); },90);
